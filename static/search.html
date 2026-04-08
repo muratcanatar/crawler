@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search — Brightwave</title>
+<meta name="description" content="Search indexed web pages by keywords.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#06080d;--bg2:rgba(15,18,30,0.65);--bg3:rgba(22,27,45,0.55);--glass:rgba(255,255,255,0.03);--glass-border:rgba(255,255,255,0.07);--accent:#00e87a;--accent-glow:rgba(0,232,122,0.25);--accent2:#00cfff;--amber:#ffb547;--red:#ff4d6a;--blue:#5eaaff;--text:#c4cde0;--muted:#4e576a;--white:#eef2fa;--radius:14px;--radius-sm:8px;--transition:0.25s cubic-bezier(0.4,0,0.2,1)}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden;position:relative}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 10% 20%,rgba(0,232,122,0.07) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 90% 80%,rgba(0,207,255,0.06) 0%,transparent 60%);pointer-events:none;z-index:0}
+  .app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:28px 24px 60px}
+  nav{display:flex;align-items:center;gap:16px;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid var(--glass-border)}
+  .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 28px var(--accent-glow);flex-shrink:0}
+  nav h1{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--white),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .nav-links{margin-left:auto;display:flex;gap:6px}
+  .nav-links a{font-size:12px;font-weight:600;padding:7px 16px;border-radius:var(--radius-sm);border:1px solid var(--glass-border);color:var(--muted);text-decoration:none;transition:all var(--transition)}
+  .nav-links a:hover,.nav-links a.active{color:var(--white);border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.04)}
+  .nav-links a.active{border-color:var(--accent);color:var(--accent);background:rgba(0,232,122,0.06)}
+  .card{background:var(--bg2);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius);padding:22px;margin-bottom:18px;animation:cardIn .5s ease both}
+  @keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .card-title{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1.8px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+
+  /* SEARCH BAR */
+  .search-bar{display:flex;gap:10px;margin-bottom:0;flex-wrap:wrap}
+  .search-bar input{flex:1;background:var(--bg3);backdrop-filter:blur(8px);border:1px solid var(--glass-border);border-radius:var(--radius-sm);color:var(--white);font-family:'JetBrains Mono',monospace;font-size:14px;padding:13px 16px;outline:none;transition:border-color var(--transition),box-shadow var(--transition);margin:0}
+  .search-bar input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow),inset 0 0 0 1px var(--accent)}
+  .search-bar input::placeholder{color:var(--muted);font-weight:400}
+  .btn-green{background:linear-gradient(135deg,var(--accent),#00d68f);color:#000;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;padding:13px 28px;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all var(--transition);box-shadow:0 2px 12px var(--accent-glow)}
+  .btn-green:hover{box-shadow:0 4px 24px var(--accent-glow);transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--glass-border);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;padding:12px 16px;border-radius:var(--radius-sm);cursor:pointer}
+  .btn-ghost:hover{color:var(--white);border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.04)}
+
+  /* RESULTS */
+  .result-item{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:14px 18px;margin-bottom:10px;transition:all var(--transition);animation:resultIn .35s ease both}
+  .result-item:hover{border-color:rgba(94,170,255,0.3);background:rgba(94,170,255,0.04);transform:translateX(4px);box-shadow:0 4px 20px rgba(0,0,0,.2)}
+  @keyframes resultIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .result-url{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);word-break:break-all;margin-bottom:6px}
+  .result-url a{color:inherit;text-decoration:none;transition:color var(--transition)}
+  .result-url a:hover{color:var(--accent2);text-decoration:underline}
+  .result-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .depth-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(94,170,255,0.1);color:var(--blue);border:1px solid rgba(94,170,255,0.2);border-radius:5px;padding:2px 8px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500}
+  .freq-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(0,232,122,0.1);color:var(--accent);border:1px solid rgba(0,232,122,0.2);border-radius:5px;padding:2px 8px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500}
+  .empty-state{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+  .empty-state .empty-icon{font-size:36px;margin-bottom:12px;opacity:.4}
+
+  /* PAGINATION */
+  .pagination{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:18px}
+  .pagination button{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:8px 16px;border-radius:var(--radius-sm);border:1px solid var(--glass-border);background:transparent;color:var(--muted);cursor:pointer;transition:all var(--transition)}
+  .pagination button:hover:not(:disabled){color:var(--white);border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.04)}
+  .pagination button:disabled{opacity:.3;cursor:not-allowed}
+  .pagination .page-info{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+
+  /* SPINNER */
+  .spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--glass-border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .search-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px;color:var(--muted);font-size:13px}
+
+  /* SUMMARY */
+  .results-summary{font-size:12px;color:var(--muted);margin-bottom:14px;padding:8px 0;border-bottom:1px solid var(--glass-border)}
+  .results-summary strong{color:var(--accent)}
+
+  @media(max-width:740px){.app{padding:16px 14px 40px}nav h1{font-size:16px}.search-bar{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="logo">🔍</div>
+    <h1>Brightwave</h1>
+    <div class="nav-links">
+      <a href="/">Crawler</a>
+      <a href="/search" class="active">Search</a>
+    </div>
+  </nav>
+
+  <!-- Search Input -->
+  <div class="card">
+    <div class="card-title"><span>⌕</span> Search</div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Enter search query..." onkeydown="if(event.key==='Enter') doSearch(1)" />
+      <input type="text" id="originInput" placeholder="Optional origin filter (https://...)" />
+      <button class="btn-green" id="searchBtn" onclick="doSearch(1)">🔎 SEARCH</button>
+      <button class="btn-ghost" onclick="clearAllData()">Clear Data</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="card">
+    <div class="card-title" id="resultsTitle"><span>⊞</span> Results</div>
+    <div id="resultsContainer">
+      <div class="empty-state"><div class="empty-icon">📡</div><div>No search performed yet.<br>Crawl a site and search for keywords.</div></div>
+    </div>
+    <div class="pagination" id="pagination" style="display:none">
+      <button id="prevBtn" onclick="doSearch(currentPage-1)" disabled>← Prev</button>
+      <span class="page-info" id="pageInfo">Page 1 of 1</span>
+      <button id="nextBtn" onclick="doSearch(currentPage+1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentPage = 1;
+  let totalPages = 1;
+
+  async function doSearch(page) {
+    const q = document.getElementById('searchInput').value.trim();
+    const origin = document.getElementById('originInput').value.trim();
+    if (!q) return;
+
+    currentPage = page || 1;
+    const container = document.getElementById('resultsContainer');
+    const titleEl = document.getElementById('resultsTitle');
+    titleEl.innerHTML = '<span>⊞</span> Results — searching...';
+    container.innerHTML = '<div class="search-loading"><div class="spinner"></div><span>Searching...</span></div>';
+    document.getElementById('pagination').style.display = 'none';
+
+    try {
+      const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&origin=${encodeURIComponent(origin)}&page=${currentPage}&limit=20`);
+      const d = await r.json();
+
+      totalPages = d.total_pages || 1;
+      const originLabel = d.origin ? ` · origin: ${d.origin}` : '';
+      titleEl.innerHTML = `<span>⊞</span> Results — "${d.query}"${originLabel} <span style="color:var(--accent);font-weight:700">(${d.total} total)</span>`;
+
+      if (!d.results || d.results.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><div>No results found.<br>Try crawling more pages first.</div></div>';
+        return;
+      }
+
+      container.innerHTML = `<div class="results-summary">Showing <strong>${d.count}</strong> of <strong>${d.total}</strong> results (page ${d.page} of ${totalPages})</div>` +
+        d.results.map((item, i) => `
+        <div class="result-item" style="animation-delay:${i * 0.04}s">
+          <div class="result-url"><a href="${item.url}" target="_blank" rel="noopener">${item.url}</a></div>
+          <div class="result-meta">
+            <span class="depth-badge">↳ depth ${item.depth}</span>
+            <span class="freq-badge">freq: ${item.freq}</span>
+            <span style="background:rgba(255,181,71,0.1);color:var(--amber);border:1px solid rgba(255,181,71,0.2);border-radius:5px;padding:2px 8px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500">score: ${item.relevance_score}</span>
+            <span>origin: ${item.origin}</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Pagination
+      if (totalPages > 1) {
+        document.getElementById('pagination').style.display = 'flex';
+        document.getElementById('prevBtn').disabled = currentPage <= 1;
+        document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+        document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+      } else {
+        document.getElementById('pagination').style.display = 'none';
+      }
+    } catch (e) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div>Error connecting to server.</div></div>';
+    }
+  }
+
+  async function clearAllData(){
+    if(!confirm('This will stop active crawls and delete all indexed data. Continue?')) return;
+    try{
+      const r = await fetch('/api/clear', {method:'POST'});
+      const d = await r.json();
+      if(d.error) return;
+      document.getElementById('resultsContainer').innerHTML =
+        '<div class="empty-state"><div class="empty-icon">🧹</div><div>Data cleared.<br>Start a new crawl.</div></div>';
+      document.getElementById('pagination').style.display = 'none';
+    }catch(e){
+      console.error(e);
+    }
+  }
+
+  // Check URL params for pre-filled query
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('q')) {
+    document.getElementById('searchInput').value = params.get('q');
+    doSearch(1);
+  }
+</script>
+</body>
+</html>

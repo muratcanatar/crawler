@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crawler Status — Brightwave</title>
+<meta name="description" content="View the status and logs of a Brightwave crawler operation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#06080d;--bg2:rgba(15,18,30,0.65);--bg3:rgba(22,27,45,0.55);--glass:rgba(255,255,255,0.03);--glass-border:rgba(255,255,255,0.07);--accent:#00e87a;--accent-glow:rgba(0,232,122,0.25);--accent2:#00cfff;--amber:#ffb547;--red:#ff4d6a;--blue:#5eaaff;--text:#c4cde0;--muted:#4e576a;--white:#eef2fa;--radius:14px;--radius-sm:8px;--transition:0.25s cubic-bezier(0.4,0,0.2,1)}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden;position:relative}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 10% 20%,rgba(0,232,122,0.07) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 90% 80%,rgba(0,207,255,0.06) 0%,transparent 60%);pointer-events:none;z-index:0}
+  .app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:28px 24px 60px}
+  nav{display:flex;align-items:center;gap:16px;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid var(--glass-border)}
+  .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 28px var(--accent-glow);flex-shrink:0}
+  nav h1{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--white),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .nav-links{margin-left:auto;display:flex;gap:6px}
+  .nav-links a{font-size:12px;font-weight:600;padding:7px 16px;border-radius:var(--radius-sm);border:1px solid var(--glass-border);color:var(--muted);text-decoration:none;transition:all var(--transition)}
+  .nav-links a:hover{color:var(--white);border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.04)}
+  .card{background:var(--bg2);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius);padding:22px;margin-bottom:18px;animation:cardIn .5s ease both}
+  @keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .card-title{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1.8px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+
+  /* STATUS BANNER */
+  .status-banner{display:flex;align-items:center;gap:12px;padding:16px 20px;border-radius:12px;margin-bottom:18px;font-weight:600;font-size:14px;animation:cardIn .4s ease both}
+  .status-banner.running{background:rgba(0,232,122,0.08);border:1px solid rgba(0,232,122,0.2);color:var(--accent)}
+  .status-banner.completed{background:rgba(94,170,255,0.08);border:1px solid rgba(94,170,255,0.2);color:var(--blue)}
+  .status-banner.interrupted{background:rgba(255,77,106,0.08);border:1px solid rgba(255,77,106,0.2);color:var(--red)}
+  .status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .status-banner.running .status-dot{background:var(--accent);animation:dotPulse 1.2s ease-in-out infinite;box-shadow:0 0 8px var(--accent)}
+  .status-banner.completed .status-dot{background:var(--blue)}
+  .status-banner.interrupted .status-dot{background:var(--red)}
+  @keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+  /* JOB INFO */
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+  .info-box{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:14px 16px}
+  .info-label{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+  .info-value{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--white)}
+  .info-value.green{color:var(--accent)}.info-value.red{color:var(--red)}.info-value.amber{color:var(--amber)}
+
+  /* LOG BOX */
+  .log-box{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:14px;max-height:500px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;scroll-behavior:smooth}
+  .log-box::-webkit-scrollbar{width:5px}.log-box::-webkit-scrollbar-track{background:transparent}.log-box::-webkit-scrollbar-thumb{background:var(--glass-border);border-radius:10px}
+  .log-line{color:var(--muted);animation:logIn .2s ease}
+  .log-line.indexed{color:var(--accent)}.log-line.error{color:var(--red)}.log-line.info{color:var(--text)}.log-line.warn{color:var(--amber)}
+  @keyframes logIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* STOP BTN */
+  .btn-red{background:transparent;color:var(--red);border:1px solid rgba(255,77,106,0.3);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;padding:10px 20px;border-radius:var(--radius-sm);cursor:pointer;transition:all var(--transition)}
+  .btn-red:hover{background:rgba(255,77,106,0.1);border-color:var(--red);box-shadow:0 0 16px rgba(255,77,106,.15)}
+  .btn-red:disabled{opacity:.35;cursor:not-allowed}
+
+  @media(max-width:740px){.app{padding:16px 14px 40px}nav h1{font-size:16px}.info-grid{grid-template-columns:1fr 1fr}.info-value{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="logo">🔍</div>
+    <h1>Brightwave</h1>
+    <div class="nav-links">
+      <a href="/">Crawler</a>
+      <a href="/search">Search</a>
+    </div>
+  </nav>
+
+  <!-- Status Banner -->
+  <div class="status-banner running" id="statusBanner">
+    <div class="status-dot"></div>
+    <span id="statusText">Loading...</span>
+    <button class="btn-red" id="stopBtn" onclick="stopJob()" style="margin-left:auto;display:none">■ STOP</button>
+  </div>
+
+  <!-- Job Info -->
+  <div class="card">
+    <div class="card-title"><span>◈</span> Job Details — <span id="jobIdLabel">...</span></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">
+      <strong>Origin:</strong> <span id="originLabel" style="color:var(--blue)">...</span> ·
+      <strong>Depth:</strong> <span id="depthLabel">...</span> ·
+      <strong>Created:</strong> <span id="timeLabel">...</span>
+    </div>
+    <div class="info-grid">
+      <div class="info-box"><div class="info-label">Processed</div><div class="info-value green" id="statProcessed">0</div></div>
+      <div class="info-box"><div class="info-label">Total Queued</div><div class="info-value" id="statQueued">0</div></div>
+      <div class="info-box"><div class="info-label">Queue Depth</div><div class="info-value" id="statQueueDepth">0</div></div>
+      <div class="info-box"><div class="info-label">Failed</div><div class="info-value red" id="statFailed">0</div></div>
+    </div>
+  </div>
+
+  <!-- Logs -->
+  <div class="card">
+    <div class="card-title"><span>▸</span> Live Logs</div>
+    <div class="log-box" id="logBox">
+      <div class="log-line info">Connecting to crawler...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const jobId = window.location.pathname.split('/status/')[1];
+  let sinceLine = 0;
+  let isPolling = true;
+
+  async function stopJob() {
+    try {
+      await fetch(`/api/crawl/${jobId}/stop`, {method:'POST'});
+      document.getElementById('stopBtn').disabled = true;
+    } catch(e) { console.error(e); }
+  }
+
+  function classifyLog(text) {
+    if (text.includes('Indexed:')) return 'indexed';
+    if (text.includes('Error') || text.includes('error') || text.includes('Failed') || text.includes('failed')) return 'error';
+    if (text.includes('interrupted') || text.includes('warning')) return 'warn';
+    return 'info';
+  }
+
+  function updateUI(data) {
+    // Status banner
+    const banner = document.getElementById('statusBanner');
+    const statusText = document.getElementById('statusText');
+    const stopBtn = document.getElementById('stopBtn');
+    const status = data.status || 'unknown';
+    banner.className = `status-banner ${status}`;
+
+    if (status === 'running') {
+      statusText.textContent = 'CRAWLING IN PROGRESS...';
+      stopBtn.style.display = 'block';
+      stopBtn.disabled = false;
+    } else if (status === 'completed') {
+      statusText.textContent = 'CRAWL COMPLETED';
+      stopBtn.style.display = 'none';
+      isPolling = false;
+    } else if (status === 'interrupted') {
+      statusText.textContent = 'CRAWL INTERRUPTED';
+      stopBtn.style.display = 'none';
+      isPolling = false;
+    }
+
+    // Job info
+    document.getElementById('jobIdLabel').textContent = data.job_id || jobId;
+    document.getElementById('originLabel').textContent = data.origin_url || '—';
+    document.getElementById('depthLabel').textContent = data.depth || '—';
+    if (data.created_at) {
+      document.getElementById('timeLabel').textContent = new Date(data.created_at * 1000).toLocaleString('tr-TR');
+    }
+
+    // Stats
+    const s = data.stats || {};
+    document.getElementById('statProcessed').textContent = s.urls_processed || 0;
+    document.getElementById('statQueued').textContent = s.urls_queued || 0;
+    document.getElementById('statQueueDepth').textContent = s.queue_depth || 0;
+    document.getElementById('statFailed').textContent = s.urls_failed || 0;
+
+    // Logs
+    if (data.logs && data.logs.length > 0) {
+      const box = document.getElementById('logBox');
+      for (const line of data.logs) {
+        const div = document.createElement('div');
+        div.className = `log-line ${classifyLog(line)}`;
+        div.textContent = line;
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
+      sinceLine += data.logs.length;
+      // trim old log lines
+      while (box.children.length > 500) box.removeChild(box.firstChild);
+    }
+  }
+
+  async function poll() {
+    while (isPolling) {
+      try {
+        const r = await fetch(`/api/crawl/${jobId}/status?since_line=${sinceLine}`);
+        const d = await r.json();
+        if (d.error) {
+          document.getElementById('statusText').textContent = 'JOB NOT FOUND';
+          document.getElementById('statusBanner').className = 'status-banner interrupted';
+          isPolling = false;
+          return;
+        }
+        updateUI(d);
+      } catch (e) {
+        console.error(e);
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+  }
+
+  // Clear the initial "Connecting..." message and start polling
+  document.getElementById('logBox').innerHTML = '';
+  poll();
+</script>
+</body>
+</html>

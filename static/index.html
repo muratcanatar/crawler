@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brightwave Crawler</title>
+<meta name="description" content="Brightwave Web Crawler — Create and manage crawl jobs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#06080d;--bg2:rgba(15,18,30,0.65);--bg3:rgba(22,27,45,0.55);
+    --glass:rgba(255,255,255,0.03);--glass-border:rgba(255,255,255,0.07);
+    --accent:#00e87a;--accent-glow:rgba(0,232,122,0.25);--accent2:#00cfff;
+    --amber:#ffb547;--red:#ff4d6a;--blue:#5eaaff;
+    --text:#c4cde0;--muted:#4e576a;--white:#eef2fa;
+    --radius:14px;--radius-sm:8px;--transition:0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden;position:relative}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 10% 20%,rgba(0,232,122,0.07) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 90% 80%,rgba(0,207,255,0.06) 0%,transparent 60%);pointer-events:none;z-index:0;animation:bgShift 20s ease-in-out infinite alternate}
+  @keyframes bgShift{0%{opacity:.7;transform:scale(1)}100%{opacity:1;transform:scale(1.05)}}
+  .app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:28px 24px 60px}
+
+  /* NAV */
+  nav{display:flex;align-items:center;gap:16px;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid var(--glass-border)}
+  .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 28px var(--accent-glow);flex-shrink:0}
+  nav h1{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--white),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .nav-links{margin-left:auto;display:flex;gap:6px}
+  .nav-links a{font-size:12px;font-weight:600;padding:7px 16px;border-radius:var(--radius-sm);border:1px solid var(--glass-border);color:var(--muted);text-decoration:none;transition:all var(--transition)}
+  .nav-links a:hover,.nav-links a.active{color:var(--white);border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.04)}
+  .nav-links a.active{border-color:var(--accent);color:var(--accent);background:rgba(0,232,122,0.06)}
+
+  /* CARD */
+  .card{background:var(--bg2);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius);padding:22px;margin-bottom:18px;transition:border-color var(--transition),box-shadow var(--transition);animation:cardIn .5s ease both}
+  .card:hover{border-color:rgba(255,255,255,0.12);box-shadow:0 8px 32px rgba(0,0,0,0.3)}
+  @keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .card-title{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1.8px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .card-title-spacer{margin-left:auto}
+
+  /* INPUTS */
+  input[type="text"],input[type="number"]{width:100%;background:var(--bg3);backdrop-filter:blur(8px);border:1px solid var(--glass-border);border-radius:var(--radius-sm);color:var(--white);font-family:'JetBrains Mono',monospace;font-size:13px;padding:11px 14px;outline:none;transition:border-color var(--transition),box-shadow var(--transition);margin-bottom:12px}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow),inset 0 0 0 1px var(--accent)}
+  input::placeholder{color:var(--muted);font-weight:400}
+  .row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .row input[type="number"]{width:100px;flex-shrink:0}
+
+  /* BUTTONS */
+  button{font-family:'Inter',sans-serif;font-size:12px;font-weight:600;padding:10px 20px;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all var(--transition);letter-spacing:.3px;position:relative;overflow:hidden}
+  button::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,0.08) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s}
+  button:hover::after{transform:translateX(100%)}
+  .btn-green{background:linear-gradient(135deg,var(--accent),#00d68f);color:#000;box-shadow:0 2px 12px var(--accent-glow)}
+  .btn-green:hover{box-shadow:0 4px 24px var(--accent-glow);transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--glass-border)}
+  .btn-ghost:hover{color:var(--white);border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.04)}
+  .btn-danger{background:transparent;color:var(--red);border:1px solid rgba(255,77,106,0.35)}
+  .btn-danger:hover{color:#ffd5df;border-color:var(--red);background:rgba(255,77,106,0.12)}
+
+  /* ADVANCED TOGGLE */
+  .advanced-toggle{font-size:12px;color:var(--muted);cursor:pointer;margin-bottom:12px;user-select:none}
+  .advanced-toggle:hover{color:var(--accent)}
+  .advanced-fields{display:none;margin-bottom:12px}
+  .advanced-fields.show{display:block}
+  .field-label{font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:500}
+
+  /* JOB LIST */
+  .job-item{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:14px 18px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:all var(--transition);animation:cardIn .35s ease both}
+  .job-item:hover{border-color:rgba(94,170,255,0.3);background:rgba(94,170,255,0.04);transform:translateX(4px)}
+  .job-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .job-dot.running{background:var(--accent);animation:dotPulse 1.2s ease-in-out infinite;box-shadow:0 0 8px var(--accent)}
+  .job-dot.completed{background:var(--blue)}
+  .job-dot.interrupted{background:var(--red)}
+  @keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+  .job-info{flex:1;min-width:0}
+  .job-url{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .job-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .job-link{font-size:11px;color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+  .job-link:hover{text-decoration:underline}
+  .empty-state{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+  .empty-state .empty-icon{font-size:36px;margin-bottom:12px;opacity:.4}
+
+  /* TOAST */
+  .toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+  .toast{pointer-events:auto;background:rgba(15,18,30,0.92);backdrop-filter:blur(16px);border:1px solid var(--glass-border);border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;color:var(--white);min-width:280px;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:toastIn .4s cubic-bezier(.16,1,.3,1);transition:all .3s ease}
+  .toast.leaving{animation:toastOut .35s ease forwards}
+  .toast.success{border-left:3px solid var(--accent)}.toast.error{border-left:3px solid var(--red)}.toast.warning{border-left:3px solid var(--amber)}
+  @keyframes toastIn{from{opacity:0;transform:translateX(40px) scale(.95)}to{opacity:1;transform:translateX(0) scale(1)}}
+  @keyframes toastOut{from{opacity:1;transform:translateX(0) scale(1)}to{opacity:0;transform:translateX(40px) scale(.95)}}
+
+  @media(max-width:740px){.app{padding:16px 14px 40px}nav h1{font-size:16px}.row{flex-direction:column}.row input[type="number"]{width:100%}}
+</style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="app">
+  <nav>
+    <div class="logo">🔍</div>
+    <h1>Brightwave</h1>
+    <div class="nav-links">
+      <a href="/" class="active">Crawler</a>
+      <a href="/search">Search</a>
+    </div>
+  </nav>
+
+  <!-- Create Crawler Job -->
+  <div class="card">
+    <div class="card-title"><span>⬡</span> New Crawler Job</div>
+    <input type="text" id="urlInput" placeholder="https://example.com" />
+    <div class="row">
+      <div>
+        <div class="field-label">Depth</div>
+        <input type="number" id="depthInput" value="2" min="1" max="5" />
+      </div>
+      <button class="btn-green" id="crawlBtn" onclick="startCrawl()">▶ CRAWL</button>
+    </div>
+    <div class="advanced-toggle" onclick="toggleAdvanced()">▸ Advanced Options</div>
+    <div class="advanced-fields" id="advancedFields">
+      <div class="row">
+        <div style="flex:1">
+          <div class="field-label">Hit Rate (req/s)</div>
+          <input type="number" id="rateInput" value="5" min="1" max="50" />
+        </div>
+        <div style="flex:1">
+          <div class="field-label">Queue Capacity</div>
+          <input type="number" id="queueInput" value="500" min="50" max="5000" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Job History -->
+  <div class="card">
+    <div class="card-title">
+      <span>◈</span> Crawler Jobs
+      <span class="card-title-spacer"></span>
+      <button class="btn-danger" onclick="clearAllData()">Clear All Data</button>
+    </div>
+    <div id="jobList">
+      <div class="empty-state"><div class="empty-icon">📡</div><div>No crawler jobs yet.<br>Start a crawl above.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function toast(msg, type='success'){
+    const c=document.getElementById('toastContainer');
+    const icons={success:'✅',error:'❌',warning:'⚠️'};
+    const el=document.createElement('div');
+    el.className=`toast ${type}`;
+    el.innerHTML=`<span style="font-size:18px;flex-shrink:0">${icons[type]||'💬'}</span><span>${msg}</span>`;
+    c.appendChild(el);
+    setTimeout(()=>{el.classList.add('leaving');setTimeout(()=>el.remove(),350)},3500);
+  }
+
+  function toggleAdvanced(){
+    const f=document.getElementById('advancedFields');
+    f.classList.toggle('show');
+  }
+
+  async function startCrawl(){
+    const url=document.getElementById('urlInput').value.trim();
+    const depth=parseInt(document.getElementById('depthInput').value)||2;
+    const maxRate=parseFloat(document.getElementById('rateInput').value)||5;
+    const queueCap=parseInt(document.getElementById('queueInput').value)||500;
+    if(!url){toast('Please enter a URL','error');return;}
+    document.getElementById('crawlBtn').disabled=true;
+    try{
+      const r=await fetch('/api/crawl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,depth,max_rate:maxRate,queue_capacity:queueCap})});
+      const d=await r.json();
+      if(d.error){toast(d.error,'error');return;}
+      toast(`Crawl started → ${d.job_id}`,'success');
+      document.getElementById('urlInput').value='';
+      loadJobs();
+    }catch(e){toast('Failed to start crawler','error');}
+    finally{document.getElementById('crawlBtn').disabled=false;}
+  }
+
+  async function loadJobs(){
+    try{
+      const r=await fetch('/api/crawl/jobs');
+      const d=await r.json();
+      const list=document.getElementById('jobList');
+      if(!d.jobs||d.jobs.length===0){
+        list.innerHTML='<div class="empty-state"><div class="empty-icon">📡</div><div>No crawler jobs yet.<br>Start a crawl above.</div></div>';
+        return;
+      }
+      list.innerHTML=d.jobs.map((j,i)=>{
+        const status=j.status||'unknown';
+        const ts=new Date((j.created_at||0)*1000).toLocaleString('tr-TR');
+        const stats=j.stats||{};
+        return `<div class="job-item" style="animation-delay:${i*0.04}s">
+          <div class="job-dot ${status}"></div>
+          <div class="job-info">
+            <div class="job-url">${j.origin_url||''}</div>
+            <div class="job-meta">${j.job_id} · depth ${j.depth} · ${ts} · ${status.toUpperCase()} · ${stats.urls_processed||0} processed</div>
+          </div>
+          <a class="job-link" href="/status/${j.job_id}">View Status →</a>
+        </div>`;
+      }).join('');
+    }catch(e){console.error(e);}
+  }
+
+  async function clearAllData(){
+    if(!confirm('This will stop active crawls and delete all indexed data. Continue?')) return;
+    try{
+      const r=await fetch('/api/clear',{method:'POST'});
+      const d=await r.json();
+      if(d.error){toast(d.error,'error');return;}
+      toast('All crawl/search data cleared','success');
+      loadJobs();
+    }catch(e){
+      toast('Failed to clear data','error');
+    }
+  }
+
+  // Auto-refresh job list
+  loadJobs();
+  setInterval(loadJobs, 3000);
+</script>
+</body>
+</html>
